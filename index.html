@@ -9,7 +9,7 @@
     --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2b313d;
     --fg:#e8ebf0; --dim:#9aa3b2; --accent:#5ad1a0; --accent2:#6aa6ff;
     --warn:#f0b357; --err:#f07a7a;
-    --radius:14px;
+    --radius:12px;
     font-synthesis-weight:none;
   }
   *{box-sizing:border-box}
@@ -17,80 +17,93 @@
   body{
     background:var(--bg); color:var(--fg);
     font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    padding:16px 14px 48px; max-width:760px; margin:0 auto;
+    padding:10px 10px max(10px,env(safe-area-inset-bottom)); max-width:760px; margin:0 auto;
     -webkit-text-size-adjust:100%;
   }
-  h1{font-size:19px;margin:0 0 2px;letter-spacing:-.01em}
-  .sub{color:var(--dim);font-size:13px;margin:0 0 16px}
-  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  h1{font-size:15px;margin:0;letter-spacing:-.01em;white-space:nowrap}
+  .tabs{display:flex;gap:6px;flex:1;justify-content:flex-end}
   .tabs button{
-    flex:1;padding:11px 8px;border-radius:var(--radius);border:1px solid var(--line);
-    background:var(--panel);color:var(--dim);font:inherit;font-weight:600;cursor:pointer;
+    flex:0 1 120px;padding:6px 8px;min-height:36px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--dim);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;
   }
   .tabs button[aria-selected="true"]{background:var(--panel2);color:var(--fg);border-color:#3c4556}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
-  label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px;font-weight:600}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:8px}
+  label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px;font-weight:600}
   textarea,select,input[type=text]{
     width:100%;background:var(--panel2);color:var(--fg);border:1px solid var(--line);
-    border-radius:10px;padding:10px;font:inherit;resize:vertical;
+    border-radius:10px;padding:8px;font:inherit;font-size:16px;resize:vertical; /* 16px: abaixo disso o iPhone dá zoom ao tocar */
   }
-  textarea{min-height:110px}
+  textarea{display:block;min-height:96px}
   input[type=range]{width:100%;accent-color:var(--accent)}
   .row{display:flex;gap:10px;flex-wrap:wrap}
   .row>div{flex:1;min-width:150px}
   .btn{
-    width:100%;padding:14px;border-radius:12px;border:none;font:inherit;font-weight:700;
-    cursor:pointer;background:var(--accent);color:#06281c;margin-top:4px;
+    flex:none;padding:6px 14px;min-height:38px;border-radius:10px;border:none;font:inherit;font-weight:700;
+    cursor:pointer;background:var(--accent);color:#06281c;
   }
   .btn.sec{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
+  .btn.mini{padding:3px 12px;min-height:32px;font-size:13px;font-weight:600}
+  .bar{display:flex;align-items:center;gap:10px}
+  .bar .meta{flex:1;margin:0;line-height:1.35}
+  .bar label{flex:1;margin:0}
   .btn.stop{background:var(--err);color:#2a0b0b}
   .btn:disabled{opacity:.45;cursor:default}
-  .meta{font-size:13px;color:var(--dim);margin-top:10px;min-height:20px}
+  .meta{font-size:13px;color:var(--dim);margin-top:6px;min-height:18px}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;max-height:58px;overflow-y:auto}
+  .chips:empty{display:none}
   .chip{
-    min-width:34px;text-align:center;padding:5px 7px;border-radius:8px;
+    min-width:30px;text-align:center;padding:3px 6px;border-radius:7px;
     border:1px solid var(--line);background:var(--panel2);color:var(--dim);font-size:12px;font-weight:700;
   }
   .chip.got{background:#143326;border-color:#2b6b4e;color:var(--accent)}
   .chip.now{border-color:var(--accent2);color:var(--accent2)}
   .out{
     background:var(--panel2);border:1px solid var(--line);border-radius:10px;
-    padding:10px;white-space:pre-wrap;word-break:break-word;min-height:70px;margin-top:10px;
+    padding:8px;white-space:pre-wrap;word-break:break-word;min-height:56px;margin-top:6px;position:relative;
   }
-  .lvl{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:10px}
+  .lvl{height:4px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:6px}
   .lvl i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
-  .wave{display:block;width:100%;height:90px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin-top:12px}
-  .bits{display:flex;flex-wrap:wrap;gap:4px;height:140px;overflow-y:auto;align-content:flex-start;margin-top:10px}
+  .wave{display:block;width:100%;height:72px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;margin-top:8px}
+  .bits{display:flex;flex-wrap:wrap;gap:4px;height:140px;overflow-y:auto;align-content:flex-start;margin-top:6px}
   .bits:empty::before{content:"Os bits aparecem aqui assim que um pacote começar.";color:var(--dim);font-size:13px}
   .byte{width:68px;text-align:center;padding:3px 0;border-radius:6px;background:var(--panel2);border:1px solid var(--line);color:var(--dim)}
   .byte b{display:block;font-size:13px;line-height:1.3;min-height:17px;color:inherit}
   .byte.text{color:var(--accent)} .byte.head{color:var(--accent2)} .byte.ecc{color:var(--warn)}
-  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-top:10px}
+  .legend{display:flex;flex-wrap:wrap;gap:0 10px;font-size:11.5px;margin-top:6px}
   .legend .text{color:var(--accent)} .legend .head{color:var(--accent2)} .legend .ecc{color:var(--warn)}
   .live{color:var(--accent2)}
-  .sending{font-size:17px;margin-top:10px;white-space:pre}
+  .sending{font-size:17px;margin-top:6px;white-space:pre}
   .sending .done{color:var(--accent)} .sending .on{background:var(--accent2);color:var(--bg);border-radius:4px} .sending .next{color:var(--dim)}
-  .note{font-size:12.5px;color:var(--dim);margin-top:10px}
   .err{color:var(--err)}
   .ok{color:var(--accent)}
   .hide{display:none}
   details{margin-top:10px}
   summary{cursor:pointer;color:var(--dim);font-size:13px}
   details p{font-size:13px;color:var(--dim)}
-  .sw{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--fg);font-size:14px}
+  .sw{display:flex;align-items:center;gap:8px;margin:6px 0 8px;color:var(--fg);font-size:14px}
   .sw input{width:18px;height:18px;accent-color:var(--accent)}
+  /* No celular, a tela de receber ocupa exatamente a altura visível: o texto e os bits dividem o que sobrar
+     e rolam por dentro. */
+  @media (max-width:600px){
+    body.recv{display:flex;flex-direction:column;height:100vh;height:100dvh}
+    body.recv #paneRecv{flex:1;min-height:0;display:flex;flex-direction:column}
+    body.recv .fill{flex:1 0 0;min-height:104px;display:flex;flex-direction:column}
+    body.recv .fill:last-child{flex-grow:1.4;min-height:116px;margin-bottom:0}
+    body.recv .fill>.out, body.recv .fill>.bits{flex:1;height:auto;min-height:0;overflow-y:auto}
+  }
 </style>
 </head>
 <body>
 
-<h1>Texto por Som</h1>
-<p class="sub">O professor toca os tons no alto-falante da sala; o celular do aluno escuta e remonta o texto. Sem pareamento e, depois de aberta uma vez, sem internet.</p>
-
-<div class="tabs" role="tablist">
-  <button id="tabSend" role="tab" aria-selected="true">📢 Enviar</button>
-  <button id="tabRecv" role="tab" aria-selected="false">🎙 Receber</button>
-</div>
+<header>
+  <h1>Texto por Som</h1>
+  <div class="tabs" role="tablist">
+    <button id="tabSend" role="tab" aria-selected="true">📢 Enviar</button>
+    <button id="tabRecv" role="tab" aria-selected="false">🎙 Receber</button>
+  </div>
+</header>
 
 <div id="boot" class="card"><span class="mono" id="bootMsg">Carregando o codec de áudio…</span></div>
 
@@ -118,47 +131,19 @@
         <input type="range" id="vol" min="5" max="100" value="30">
       </div>
     </div>
-    <div class="sw"><input type="checkbox" id="loop" checked><label for="loop" style="margin:0;color:var(--fg)">Carrossel (repetir em loop até todos pegarem)</label></div>
-    <button class="btn" id="play">▶ Transmitir</button>
-    <button class="btn stop hide" id="stop">■ Parar</button>
-    <div class="meta" id="playInfo">Pronto.</div>
+    <div class="sw"><input type="checkbox" id="loop" checked><label for="loop" style="margin:0;color:var(--fg)">Carrossel (repetir até parar)</label></div>
+    <div class="bar">
+      <button class="btn" id="play">▶ Transmitir</button>
+      <button class="btn stop hide" id="stop">■ Parar</button>
+      <div class="meta" id="playInfo">Pronto.</div>
+    </div>
     <div class="sending mono hide" id="sendBits"></div>
     <div class="chips" id="sendChips"></div>
-    <div class="note">Deixe o volume da sala alto e o celular dos alunos a até ~8 m. No ultrassom, muitos alto-falantes de projetor não respondem bem — teste antes.</div>
   </div>
-</section>
-
-<!-- RECEBER -->
-<section id="paneRecv" class="hide">
-  <div class="card">
-    <button class="btn" id="mic">🎙 Começar a escutar</button>
-    <button class="btn stop hide" id="micStop">■ Parar</button>
-    <canvas class="wave" id="wave" role="img" aria-label="Onda sonora captada pelo microfone"></canvas>
-    <canvas class="wave hide" id="trace" role="img" aria-label="Sinal demodulado: alto é 1, baixo é 0"></canvas>
-    <div class="lvl"><i id="lvlBar"></i></div>
-    <div class="meta" id="recvInfo">Toque no botão e autorize o microfone.</div>
-    <div class="chips" id="recvChips"></div>
-  </div>
-  <div class="card">
-    <label>Texto recebido</label>
-    <div class="out" id="recvOut">—</div>
-    <div class="note"><span class="live">Azul</span>: lido agora, ainda sem conferência. Branco: pacote confirmado.</div>
-  </div>
-  <div class="card">
-    <label>Zeros e uns do pacote atual</label>
-    <div class="bits mono" id="bits" aria-hidden="true"></div>
-    <div class="legend"><span class="head">■ tamanho e cabeçalho</span><span class="text">■ texto</span><span class="ecc">■ correção de erro</span></div>
-  </div>
-  <div class="row">
-    <div><button class="btn sec" id="copy">Copiar texto</button></div>
-    <div><button class="btn sec" id="clear">Limpar</button></div>
-  </div>
-</section>
-
 <details>
-  <summary>Como funciona (para mostrar em aula)</summary>
+  <summary>Como funciona </summary>
   <p>O texto é convertido em bytes UTF-8 e cortado em pacotes de até 100 bytes. Cada pacote vira
-  um cabeçalho curto <span class="mono">TS|id|i/n|</span> mais o conteúdo (o <span class="mono">id</span> é um sorteado a cada
+  um cabeçalho curto <span class="mono">TS|id|i/n|</span> mais o conteúdo (o <span class="mono">id</span> é sorteado a cada
   transmissão, para o receptor limpar a tela sozinho, e traz um resumo do texto, para conferir a remontagem), e é modulado em tons de áudio
   (FSK multitom) pela biblioteca <span class="mono">ggwave</span>, que já embute correção de erro
   Reed–Solomon. Os pacotes tocam em sequência e recomeçam: quem perdeu o pacote 3 na primeira volta
@@ -171,6 +156,35 @@
   então a onda se aperta no 1 e se alarga no 0. A mensagem leva um sinal de início, o tamanho, o texto e um byte de
   conferência (CRC-8), que percebe erros mas não os corrige.</p>
 </details>
+</section>
+
+<!-- RECEBER -->
+<section id="paneRecv" class="hide">
+  <div class="card">
+    <div class="bar">
+      <button class="btn" id="mic">🎙 Escutar</button>
+      <button class="btn stop hide" id="micStop">■ Parar</button>
+      <div class="meta" id="recvInfo">Toque no botão e autorize o microfone.</div>
+    </div>
+    <canvas class="wave" id="wave" role="img" aria-label="Onda sonora captada pelo microfone"></canvas>
+    <canvas class="wave hide" id="trace" role="img" aria-label="Sinal demodulado: alto é 1, baixo é 0"></canvas>
+    <div class="lvl"><i id="lvlBar"></i></div>
+    <div class="chips" id="recvChips"></div>
+  </div>
+  <div class="card fill">
+    <div class="bar">
+      <label>Texto recebido</label>
+      <button class="btn sec mini" id="copy">Copiar</button>
+      <button class="btn sec mini" id="clear">Limpar</button>
+    </div>
+    <div class="out" id="recvOut">—</div>
+  </div>
+  <div class="card fill">
+    <label>Zeros e uns do pacote atual</label>
+    <div class="bits mono" id="bits" aria-hidden="true"></div>
+    <div class="legend"><span class="head">■ tamanho e cabeçalho</span><span class="text">■ texto</span><span class="ecc">■ correção de erro</span></div>
+  </div>
+</section>
 
 <script src="vendor/ggwave.js"></script>
 <script src="live-decoder.js"></script>
@@ -257,6 +271,7 @@
     $("tabRecv").setAttribute("aria-selected", w==="recv");
     paneSend.classList.toggle("hide", w!=="send");
     paneRecv.classList.toggle("hide", w!=="recv");
+    document.body.classList.toggle("recv", w==="recv");
   }
 
   /* ---------- boot ---------- */
@@ -672,16 +687,17 @@
       if(live) recvInfo.textContent = "Sinal detectado…";
       return;
     }
-    var have=[], missing=[], full="";
+    var have=[], missing=[], full="", liveEl=null;
     for(var i=1;i<=m.n;i++){
       if(m.got[i]!=null){ have.push(i); full += m.got[i]; recvOut.append(m.got[i]); }
       else {
         missing.push(i);
         if(h && h.i===i){
-          var s=document.createElement("span"); s.className="live"; s.textContent=liveText()+"▌"; recvOut.append(s);
+          var s=document.createElement("span"); s.className="live"; s.textContent=liveText()+"▌"; recvOut.append(s); liveEl=s;
         } else recvOut.append(" […] ");
       }
     }
+    if(liveEl) recvOut.scrollTop = liveEl.offsetTop + liveEl.offsetHeight - recvOut.clientHeight + 8; // acompanha o texto chegando
     renderChips(recvChips, h && live.slow || m.id.length !== 6 ? 0 : m.n, h ? h.i : -1, have);
     if(live && live.slow){
       recvInfo.textContent = live.length ? "Ultra-lento: byte "+live.body.length+" de "+live.length : "Ultra-lento: sinal de início recebido…";
