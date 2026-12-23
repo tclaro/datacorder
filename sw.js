@@ -2,12 +2,14 @@
 // Rede primeiro (professor e alunos pegam sempre a versão publicada); cache se a rede falhar ou demorar.
 "use strict";
 var PREFIX = "texto-por-som-"; // o domínio github.io é dividido com outros projetos: só mexer nos nossos caches
-var CACHE = PREFIX + "v1";
-var ASSETS = ["./", "./index.html", "./vendor/ggwave.js"];
+var CACHE = PREFIX + "v2";
+var ASSETS = ["./", "./index.html", "./live-decoder.js", "./vendor/ggwave.js"];
 var TIMEOUT_MS = 3000;
 
 self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); })
+  e.waitUntil(caches.open(CACHE).then(function(c){ 
+    // "reload" e "no-cache" ignoram o cache HTTP do GitHub Pages (10 min), para não misturar versões
+    return c.addAll(ASSETS.map(function(u){ return new Request(u, {cache:"reload"}); })); })
     .then(function(){ return self.skipWaiting(); }));
 });
 
@@ -20,7 +22,7 @@ self.addEventListener("activate", function(e){
 
 self.addEventListener("fetch", function(e){
   if(e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
-  var network = fetch(e.request).then(function(res){
+  var network = fetch(e.request, {cache:"no-cache"}).then(function(res){
     if(!res.ok) return res;
     var copy = res.clone();
     return caches.open(CACHE).then(function(c){ return c.put(e.request, copy); })
