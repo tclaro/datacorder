@@ -99,3 +99,7 @@ node tests/slow-mode.test.js
 
 - [ggwave](https://github.com/ggerganov/ggwave), de Georgi Gerganov, sob [licença MIT](vendor/ggwave-LICENSE.txt).
 - Gradiente e MSX são marcas de seus donos. Este projeto é educacional e não tem ligação com eles.
+
+## Licença
+
+O código está sob a [licença MIT](LICENSE): use, modifique e compartilhe à vontade, mantendo o aviso de copyright. A foto do gravador não faz parte dela.
