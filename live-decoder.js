@@ -23,7 +23,8 @@
   // correção Reed-Solomon do byte de tamanho: gerador x² + 3x + 2
   function validLength(b){ return b[0] > 3 && b[0] <= 140 && b[1] === (gf2(b[0]) ^ b[0]) && b[2] === gf2(b[0]); }
 
-  // cb: onStart({length, total, frames, band}), onBytes(bytes, posição), onEnd(completo)
+  // cb: onStart({length, total, frames, band, age}), onBytes(bytes, posição), onEnd(completo)
+  // age = quantas amostras atrás começou o marcador inicial do pacote
   // posição 0..2 = tamanho; 3..3+length-1 = texto; o resto = correção
   function LiveDecoder(sampleRate, cb){
     this.sr = sampleRate; this.cb = cb;
@@ -101,7 +102,8 @@
       this.nextFrom = s.from + 2*s.mode.frames*HOPS; // os encaixes vizinhos são deste mesmo pacote
       if(this.pkt) this.cb.onEnd(false);
       this.pkt = { mode:s.mode, from:s.from, sym:0, pos:0, bad:0, total:3+s.length+eccLength(s.length) };
-      this.cb.onStart({length:s.length, total:this.pkt.total, frames:s.mode.frames, band:s.mode.band});
+      this.cb.onStart({length:s.length, total:this.pkt.total, frames:s.mode.frames, band:s.mode.band,
+        age:this.n - Math.round((s.from - 16*HOPS)*this.hopLen)});
     }
   };
 

@@ -68,6 +68,10 @@ require("../vendor/ggwave.js")().then(gg => {
     const w=wave(text,"rapido",48000), r=run(join(silence(4800),w,silence(48000)),48000)[0], fim=w.length/48000+.1;
     assert(r.when[0]<1.0,"primeiro em "+r.when[0]); assert(r.when[10]<fim*.5);
     return `(1º em ${r.when[0].toFixed(2)} s, pacote de ${(w.length/48000).toFixed(2)} s)`; });
+  test("ggwave zerada confirma o pacote ouvindo desde \"age\"", ()=>{ for(const sr of [48000,44100]) for(const m in modes){
+    const x=room(join(silence(23456),wave(text,m,sr),silence(30000)),sr,10,true); let a;
+    const d=new LiveDecoder(sr,{onStart:i=>{a=d.n-i.age;},onBytes(){},onEnd(){}}); d.push(x);
+    assert(Math.abs(a-23456)<sr*.03,m+": marcador em "+a); assert.strictEqual(ggDecode(x.slice(Math.round(a-sr*.05)),sr),text); } });
   test("carrossel: pacotes em sequência", ()=>{
     const t=[1,2,3].map(i=>`TS|a1nc4n|${i}/3|parte número ${i} do texto`), g=silence(7200);
     const r=run(room(join(g,...t.flatMap(s=>[wave(s,"rapido",48000),g])),48000,10,true),48000);

@@ -2,8 +2,8 @@
 // Rede primeiro (professor e alunos pegam sempre a versão publicada); cache se a rede falhar ou demorar.
 "use strict";
 var PREFIX = "texto-por-som-"; // o domínio github.io é dividido com outros projetos: só mexer nos nossos caches
-var CACHE = PREFIX + "v2";
-var ASSETS = ["./", "./index.html", "./live-decoder.js", "./vendor/ggwave.js"];
+var CACHE = PREFIX + "v3";
+var ASSETS = ["./", "./index.html", "./live-decoder.js", "./slow-mode.js", "./vendor/ggwave.js"];
 var TIMEOUT_MS = 3000;
 
 self.addEventListener("install", function(e){

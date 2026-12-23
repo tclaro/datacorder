@@ -69,6 +69,8 @@
   .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-top:10px}
   .legend .text{color:var(--accent)} .legend .head{color:var(--accent2)} .legend .ecc{color:var(--warn)}
   .live{color:var(--accent2)}
+  .sending{font-size:17px;margin-top:10px;white-space:pre}
+  .sending .done{color:var(--accent)} .sending .on{background:var(--accent2);color:var(--bg);border-radius:4px} .sending .next{color:var(--dim)}
   .note{font-size:12.5px;color:var(--dim);margin-top:10px}
   .err{color:var(--err)}
   .ok{color:var(--accent)}
@@ -108,6 +110,7 @@
           <option value="normal">Audível robusto (sala cheia)</option>
           <option value="fast" selected>Audível rápido</option>
           <option value="ultra">Ultrassom (quase inaudível)</option>
+          <option value="slow">Ultra-lento (1 byte/s, para ver a modulação)</option>
         </select>
       </div>
       <div>
@@ -119,6 +122,7 @@
     <button class="btn" id="play">▶ Transmitir</button>
     <button class="btn stop hide" id="stop">■ Parar</button>
     <div class="meta" id="playInfo">Pronto.</div>
+    <div class="sending mono hide" id="sendBits"></div>
     <div class="chips" id="sendChips"></div>
     <div class="note">Deixe o volume da sala alto e o celular dos alunos a até ~8 m. No ultrassom, muitos alto-falantes de projetor não respondem bem — teste antes.</div>
   </div>
@@ -130,6 +134,7 @@
     <button class="btn" id="mic">🎙 Começar a escutar</button>
     <button class="btn stop hide" id="micStop">■ Parar</button>
     <canvas class="wave" id="wave" role="img" aria-label="Onda sonora captada pelo microfone"></canvas>
+    <canvas class="wave hide" id="trace" role="img" aria-label="Sinal demodulado: alto é 1, baixo é 0"></canvas>
     <div class="lvl"><i id="lvlBar"></i></div>
     <div class="meta" id="recvInfo">Toque no botão e autorize o microfone.</div>
     <div class="chips" id="recvChips"></div>
@@ -161,10 +166,15 @@
   o pedido de retransmissão. Os tons saem seis de cada vez, e cada um vale 4 bits: por isso os
   zeros e uns chegam de 3 em 3 bytes. É o mesmo princípio do modem acústico e das rádios que transmitiam
   software em fita nos anos 80.</p>
+  <p>No modo ultra-lento vai um bit de cada vez, em dois tons: <span class="mono">1200 Hz</span> vale 0 e
+  <span class="mono">2400 Hz</span> vale 1, como no padrão Kansas City das fitas cassete. Cada bit dura 1/8 de segundo,
+  então a onda se aperta no 1 e se alarga no 0. A mensagem leva um sinal de início, o tamanho, o texto e um byte de
+  conferência (CRC-8), que percebe erros mas não os corrige.</p>
 </details>
 
 <script src="vendor/ggwave.js"></script>
 <script src="live-decoder.js"></script>
+<script src="slow-mode.js"></script>
 <script>
 (function(){
   "use strict";
@@ -271,7 +281,13 @@
   var ctxOut=null, srcNode=null, playing=false, packets=[], idx=0, lap=1, gapTimer=null;
 
   vol.oninput=function(){ $("volVal").textContent=vol.value; };
-  txt.oninput=updateSendInfo; proto.onchange=updateSendInfo;
+  txt.oninput=updateSendInfo;
+  proto.onchange=function(){
+    // no ultra-lento cada volta apagaria o texto que o aluno acabou de ver chegar
+    loopCb.disabled = isSlow();
+    updateSendInfo();
+  };
+  function isSlow(){ return proto.value==="slow"; }
 
   // medido: AUDIBLE_NORMAL ~10,2 B/s · AUDIBLE_FAST e ULTRASOUND_FAST ~14,8 B/s
   function bytesPerSec(){
@@ -279,6 +295,13 @@
   }
   function updateSendInfo(){
     var b = enc(txt.value).length;
+    if(isSlow()){
+      $("sendInfo").innerHTML = !b ? "—" : b > SlowMode.MAX
+        ? '<span class="err">'+b+" bytes: o modo ultra-lento aceita até "+SlowMode.MAX+".</span>"
+        : b+" bytes · ~"+SlowMode.seconds(b)+" s · sem carrossel";
+      renderChips(sendChips, 0, -1, []);
+      return;
+    }
     var pk = txt.value ? buildPackets(txt.value, "00") : [], p = pk.length;
     // bytes no ar (com cabeçalhos) + 0,15 s de pausa entre pacotes
     var secs = b ? Math.ceil(enc(pk.join("")).length / bytesPerSec() + p*0.15) : 0;
@@ -300,22 +323,56 @@
 
   playBtn.onclick=function(){
     if(!txt.value.trim()){ playInfo.innerHTML='<span class="err">Digite um texto primeiro.</span>'; return; }
-    packets = buildPackets(txt.value, newNonce());
+    if(isSlow() && enc(txt.value).length > SlowMode.MAX){ playInfo.innerHTML='<span class="err">Texto longo demais para o modo ultra-lento.</span>'; return; }
+    packets = isSlow() ? [] : buildPackets(txt.value, newNonce());
     idx=0; lap=1; playing=true;
     ctxOut = ctxOut || new (window.AudioContext||window.webkitAudioContext)();
     ctxOut.resume();
     playBtn.classList.add("hide"); stopBtn.classList.remove("hide");
-    playNext();
+    if(isSlow()) playSlow(); else playNext();
   };
 
   stopBtn.onclick=function(){
     playing=false;
     clearTimeout(gapTimer);
     if(srcNode){ try{ srcNode.onended=null; srcNode.stop(); }catch(e){} srcNode=null; }
-    playBtn.classList.remove("hide"); stopBtn.classList.add("hide");
+    playBtn.classList.remove("hide"); stopBtn.classList.add("hide"); $("sendBits").classList.add("hide");
     playInfo.textContent="Transmissão parada.";
     renderChips(sendChips, packets.length, -1, []);
   };
+
+  function playSlow(){
+    var bytes = enc(txt.value), f = SlowMode.frame(bytes);
+    var wave = SlowMode.encode(bytes, ctxOut.sampleRate, parseInt(vol.value,10)/100);
+    var buf = ctxOut.createBuffer(1, wave.length, ctxOut.sampleRate);
+    buf.getChannelData(0).set(wave);
+    var node = srcNode = ctxOut.createBufferSource();
+    node.buffer = buf; node.connect(ctxOut.destination);
+    var t0 = ctxOut.currentTime + 0.05, box = $("sendBits"), shown = -1;
+    node.onended = function(){ stopBtn.onclick(); playInfo.innerHTML='<span class="ok">Transmissão concluída.</span>'; };
+    node.start(t0);
+    box.classList.remove("hide"); box.textContent="";
+    playInfo.textContent = "Sinal de início…";
+    (function tick(){
+      if(srcNode !== node) return;
+      var k = Math.floor((ctxOut.currentTime - t0 - (ctxOut.outputLatency||0) - 1)*8);
+      if(k >= 0 && k !== shown && k < f.length*8){
+        shown = k;
+        var i = k>>3, pos = k&7, bits = bin8(f[i]);
+        box.textContent = "";
+        [["done",bits.slice(0,pos)],["on",bits[pos]],["next",bits.slice(pos+1)]].forEach(function(p){
+          var el=document.createElement("span"); el.className=p[0]; el.textContent=p[1]; box.append(el);
+        });
+        box.append("  "+(bits[pos]==="1" ? "2400 Hz" : "1200 Hz"));
+        playInfo.textContent = i===0 ? "Enviando o tamanho: "+f[0]+" bytes"
+          : i<=bytes.length ? "Enviando byte "+i+" de "+bytes.length+": "+byteChar(f[i]) : "Enviando a conferência (CRC)";
+      }
+      requestAnimationFrame(tick);
+    })();
+  }
+
+  function bin8(b){ return ("0000000"+b.toString(2)).slice(-8); }
+  function byteChar(b){ return b > 32 && b < 127 ? String.fromCharCode(b) : b === 32 ? "␣" : b === 10 ? "↵" : "·"; }
 
   function playNext(){
     if(!playing) return;
@@ -352,9 +409,10 @@
   var micBtn=$("mic"), micStopBtn=$("micStop"), recvInfo=$("recvInfo");
   var recvChips=$("recvChips"), recvOut=$("recvOut"), lvlBar=$("lvlBar");
   var ctxIn=null, stream=null, node=null, instIn=null;
-  var decoder=null, block=new Float32Array(4096), blockLen=0; // a ggwave recebe blocos de 4096 amostras
-  var msg=null;  // mensagem com pacotes confirmados: {id, n, got}
-  var live=null; // pacote sendo lido agora: {length, body:[bytes do texto], hdr, done}
+  var decoder=null, slowDecoder=null, block=new Float32Array(4096), blockLen=0; // a ggwave recebe blocos de 4096 amostras
+  var recent=null; // último 1,5 s de som
+  var msg=null;  // mensagem com pacotes confirmados: {id, n, got}; bad = ultra-lento que falhou na conferência
+  var live=null; // pacote sendo lido agora: {length, body:[bytes do texto], hdr, done}; slow = modo ultra-lento
   var liveTimer=null;
 
   // Roda na thread de áudio: junta blocos de 1024 amostras (~21 ms) e manda para a página.
@@ -393,6 +451,8 @@
       URL.revokeObjectURL(url);
       openCodec();
       decoder = new LiveDecoder(ctxIn.sampleRate, { onStart:liveStart, onBytes:liveBytes, onEnd:liveEnd });
+      recent = new Float32Array(Math.round(ctxIn.sampleRate*1.5));
+      slowDecoder = new SlowMode.Decoder(ctxIn.sampleRate, { onStart:slowStart, onLength:slowLength, onBit:slowBit, onByte:slowByte, onEnd:slowEnd });
 
       node = new AudioWorkletNode(ctxIn, "captura");
       node.port.onmessage = function(e){ if(instIn!=null) onSamples(e.data); };
@@ -416,16 +476,33 @@
     blockLen = 0;
   }
 
+  // A ggwave às vezes toma um barulho por início de pacote, fica gravando e perde o pacote de verdade.
+  // Quando a leitura ao vivo reconhece um pacote, a ggwave é zerada e ouve de novo só o som dele.
+  function replay(age){
+    openCodec();
+    var margin = Math.round(ctxIn.sampleRate*0.05);
+    for(var i=Math.max(0, recent.length-age-margin); i<recent.length; i+=1024) feedCodec(recent.subarray(i, i+1024));
+  }
+
+  function feedCodec(d){
+    for(var i=0;i<d.length;){
+      var n = Math.min(d.length-i, block.length-blockLen);
+      block.set(d.subarray(i,i+n), blockLen); blockLen += n; i += n;
+      if(blockLen < block.length) return;
+      blockLen = 0;
+      var res = ggwave.decode(instIn, convertTypedArray(block, Int8Array));
+      if(res && res.length > 0) onPacket(dec(res));
+    }
+  }
+
   function onSamples(d){
     var peak=0; for(var i=0;i<d.length;i+=4){ var a=Math.abs(d[i]); if(a>peak) peak=a; }
     lvlBar.style.width = Math.min(100, peak*180)+"%";
     waveBuf.copyWithin(0, d.length); waveBuf.set(d, waveBuf.length-d.length);
+    recent.copyWithin(0, d.length); recent.set(d, recent.length-d.length);
+    feedCodec(d); // antes da leitura ao vivo: replay() já inclui este bloco
     decoder.push(d);
-    block.set(d, blockLen); blockLen += d.length;
-    if(blockLen < block.length) return;
-    blockLen = 0;
-    var res = ggwave.decode(instIn, convertTypedArray(block, Int8Array));
-    if(res && res.length > 0) onPacket(dec(res));
+    slowDecoder.push(d);
   }
 
   /* ---------- onda na tela ---------- */
@@ -433,52 +510,126 @@
   function drawWave(){
     var r = window.devicePixelRatio||1, w = Math.round(waveEl.clientWidth*r), h = Math.round(waveEl.clientHeight*r);
     if(waveEl.width!==w || waveEl.height!==h){ waveEl.width=w; waveEl.height=h; }
-    var g = waveEl.getContext("2d"), n = waveBuf.length>>1, start = 0, peak = 0.02, i;
+    var g = waveEl.getContext("2d"), slow = live && live.slow, n = slow ? 300 : waveBuf.length>>1, start = 0, peak = 0.02, i;
     // começa numa subida pelo zero, como o gatilho de um osciloscópio, para a onda não tremer
     for(i=1;i<n;i++) if(waveBuf[i-1]<=0 && waveBuf[i]>0){ start=i; break; }
     for(i=0;i<n;i++) peak = Math.max(peak, Math.abs(waveBuf[start+i]));
     waveGain += (0.9/peak - waveGain) * (0.9/peak < waveGain ? 1 : 0.08);
     g.clearRect(0,0,w,h);
     g.lineWidth = 1.5*r;
-    g.strokeStyle = getComputedStyle(waveEl).getPropertyValue(live && !live.done ? "--accent" : "--dim");
+    g.strokeStyle = getComputedStyle(waveEl).getPropertyValue(slow && !toneIsOne() ? "--accent2" : live && !live.done ? "--accent" : "--dim");
     g.beginPath();
     for(i=0;i<n;i++) g.lineTo(i*w/(n-1), h/2*(1 - waveBuf[start+i]*waveGain));
     g.stroke();
+    if(slow) drawTrace(r);
     if(node) requestAnimationFrame(drawWave); else g.clearRect(0,0,w,h);
+  }
+
+  // o tom que está soando agora, sem esperar o bit terminar
+  function toneIsOne(){ return slowDecoder.trace[(slowDecoder.hop-1) % SlowMode.Decoder.RING] > 0.5; }
+
+  // Sinal demodulado do último 1,5 s: em cima o tom do 1, embaixo o do 0, com o bit lido em cada trecho.
+  var traceEl=$("trace");
+  function drawTrace(r){
+    var w = Math.round(traceEl.clientWidth*r), h = Math.round(traceEl.clientHeight*r);
+    if(traceEl.width!==w || traceEl.height!==h){ traceEl.width=w; traceEl.height=h; }
+    var g = traceEl.getContext("2d"), css = getComputedStyle(traceEl), d = slowDecoder, N = 288;
+    var left = 84*r, from = d.hop-N, X = function(hop){ return left+(hop-from)*(w-left)/N; }, Y = function(v){ return h*(0.72 - 0.42*v); };
+    var one = css.getPropertyValue("--accent"), zero = css.getPropertyValue("--accent2");
+    g.clearRect(0,0,w,h);
+    g.textAlign = "center"; g.font = "600 "+13*r+"px ui-monospace,Menlo,Consolas,monospace";
+    live.bits.forEach(function(b){
+      if(b.at < from) return;
+      g.strokeStyle = css.getPropertyValue("--line"); g.lineWidth = r;
+      g.beginPath(); g.moveTo(X(b.at),0); g.lineTo(X(b.at),h); g.stroke();
+      g.fillStyle = b.bit ? one : zero; g.fillText(b.bit, X(b.at+SlowMode.Decoder.BIT/2), h-5*r);
+    });
+    g.strokeStyle = css.getPropertyValue("--fg"); g.lineWidth = 2*r; g.beginPath();
+    var pen = false;
+    for(var i=Math.max(0,from);i<d.hop;i++){
+      var v = d.trace[i % SlowMode.Decoder.RING];
+      if(v !== v){ pen=false; continue; }
+      if(pen) g.lineTo(X(i-1.5), Y(v)); else g.moveTo(X(i-1.5), Y(v));
+      pen = true;
+    }
+    g.stroke();
+    g.textAlign = "left"; g.font = 11*r+"px ui-sans-serif,system-ui,sans-serif"; 
+    g.fillStyle = one; g.fillText("1 = 2400 Hz", 8*r, Y(1)+4*r); g.fillStyle = zero; g.fillText("0 = 1200 Hz", 8*r, Y(0)+4*r);
+  }
+
+  /* ---------- modo ultra-lento ---------- */
+  var slowCount=0;
+  function slowStart(){
+    clearTimeout(liveTimer);
+    // sem pacotes: a mensagem inteira é "1 de 1", com um id que nunca coincide com o anterior
+    live = { slow:true, length:0, body:[], headLen:0, hdr:{ id:"lento"+(++slowCount), i:1, n:1 }, bits:[], tile:null, done:false };
+    bitsEl.textContent = "";
+    traceEl.classList.remove("hide");
+    render();
+  }
+  function slowLength(n){ if(live && live.slow){ live.length = n; render(); } }
+  function slowBit(bit, at, index, pos){
+    if(!live || !live.slow) return;
+    live.bits.push({bit:bit, at:at}); if(live.bits.length > 14) live.bits.shift();
+    if(pos === 0){
+      live.tile = addTile(index === 0 ? "head" : index <= live.length ? "text" : "ecc", "········", "");
+      bitsEl.scrollTop = bitsEl.scrollHeight;
+    }
+    var t = live.tile.firstChild;
+    t.data = t.data.slice(0,pos) + bit + t.data.slice(pos+1);
+  }
+  function slowByte(b, index){
+    if(!live || !live.slow) return;
+    live.tile.lastChild.textContent = index >= 1 && index <= live.length ? byteChar(b) : index === 0 ? b+" bytes" : "CRC";
+    if(index >= 1 && index <= live.length){ live.body.push(b); render(); }
+  }
+  function slowEnd(state){
+    if(!live || !live.slow) return;
+    var l = live; live = null;
+    traceEl.classList.add("hide");
+    if(state === "lost"){ render(); micError("A transmissão foi interrompida."); return; }
+    var bytes = new Uint8Array(l.body);
+    msg = { id:"--"+hash4(enc(dec(bytes))), n:1, got:{1:dec(bytes)}, bad:state !== "ok" };
+    render();
   }
 
   /* ---------- leitura ao vivo (prévia, sem correção de erro) ---------- */
   var bitsEl=$("bits");
   function liveStart(info){
+    replay(info.age);
     clearTimeout(liveTimer);
+    traceEl.classList.add("hide");
     live = { length:info.length, body:[], hdr:null, headLen:Infinity, done:false };
     bitsEl.textContent = "";
     render();
   }
+  function addTile(kind, bits, ch){
+    var el = document.createElement("span"), c = document.createElement("b");
+    el.className = "byte "+kind; el.append(bits, c); c.textContent = ch;
+    bitsEl.appendChild(el);
+    return el;
+  }
   function liveBytes(bytes, pos){
-    if(!live) return;
+    if(!live || live.slow) return;
     bytes.forEach(function(b, k){
       var i = pos + k - 3, kind = "ecc", ch = "";
       if(i < 0) kind = "head";
       else if(i < live.length){
         live.body.push(b);
         kind = i < live.headLen ? "head" : "text";
-        ch = b > 32 && b < 127 ? String.fromCharCode(b) : b === 32 ? "␣" : b === 10 ? "↵" : "·";
+        ch = byteChar(b);
         if(!live.hdr && b === 124){
           live.hdr = parsePacket(dec(new Uint8Array(live.body)));
           if(live.hdr) live.headLen = live.body.length;
         }
       }
-      var el = document.createElement("span"), c = document.createElement("b");
-      el.className = "byte "+kind; el.textContent = ("0000000"+b.toString(2)).slice(-8);
-      c.textContent = ch; el.appendChild(c); bitsEl.appendChild(el);
+      addTile(kind, bin8(b), ch);
     });
     bitsEl.scrollTop = bitsEl.scrollHeight;
     render();
   }
   function liveEnd(ok){
-    if(!ok) openCodec(); // o som parou no meio: sem isto a ggwave seguiria gravando e perderia o próximo pacote
-    if(!live) return;
+    if(!live || live.slow) return;
     live.done = true;
     // a confirmação da ggwave chega logo depois do marcador final; se não chegar, o pacote veio com erro
     liveTimer = setTimeout(function(){
@@ -495,7 +646,7 @@
     if(stream){ stream.getTracks().forEach(function(t){ t.onended=null; t.stop(); }); stream=null; }
     if(instIn!=null){ try{ ggwave.free(instIn); }catch(e){} instIn=null; }
     if(ctxIn){ ctxIn.close(); ctxIn=null; }
-    clearTimeout(liveTimer); decoder=null;
+    clearTimeout(liveTimer); traceEl.classList.add("hide"); decoder=null; slowDecoder=null;
     if(live){ live=null; render(); }
     lvlBar.style.width="0";
     micBtn.classList.remove("hide"); micStopBtn.classList.add("hide");
@@ -515,7 +666,7 @@
     var h = live && live.hdr, m = msg;
     // cabeçalho de outra transmissão: a tela já troca, mas a mensagem antiga só é descartada na confirmação
     if(h && (!m || m.id !== h.id || m.n !== h.n)) m = { id:h.id, n:h.n, got:{} };
-    recvOut.textContent = "";
+    recvOut.textContent = ""; recvOut.className = "out";
     if(!m){
       recvChips.textContent = ""; recvOut.textContent = "—";
       if(live) recvInfo.textContent = "Sinal detectado…";
@@ -531,7 +682,16 @@
         } else recvOut.append(" […] ");
       }
     }
-    renderChips(recvChips, m.n, h ? h.i : -1, have);
+    renderChips(recvChips, h && live.slow || m.id.length !== 6 ? 0 : m.n, h ? h.i : -1, have);
+    if(live && live.slow){
+      recvInfo.textContent = live.length ? "Ultra-lento: byte "+live.body.length+" de "+live.length : "Ultra-lento: sinal de início recebido…";
+      return;
+    }
+    if(m.bad){
+      recvOut.className = "out live";
+      micError("A conferência falhou: pode haver letra errada no texto. Peça para transmitir de novo.");
+      return;
+    }
     if(!missing.length && hash4(enc(full)) !== m.id.slice(2)){
       msg = null; // algum pacote chegou corrompido: recomeça na próxima volta
       micError("O texto chegou com erro. Aguarde a próxima volta.");
@@ -550,7 +710,7 @@
     });
   };
   $("clear").onclick=function(){
-    clearTimeout(liveTimer); msg=null; live=null; bitsEl.textContent=""; render();
+    clearTimeout(liveTimer); msg=null; live=null; traceEl.classList.add("hide"); bitsEl.textContent=""; render();
     recvInfo.textContent="Limpo.";
   };
 
