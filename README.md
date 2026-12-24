@@ -4,7 +4,7 @@
 
 Nos anos 80, quem tinha um MSX carregava programas de uma **fita cassete**: os dados eram som, e o gravador da foto, um Gradiente Data Corder DR-1, fazia a ponte.
 
-Este projeto traz a ideia de volta para a sala de aula. O computador do professor **toca** um texto no alto-falante, e o celular dos alunos **escuta** e remonta a mensagem. Sem pareamento, sem conta e, depois da primeira visita, sem internet.
+Este projeto traz a ideia de volta como demonstração de envio de dados por som. Um aparelho **toca** um texto no alto-falante, e os outros **escutam** e remontam a mensagem. Sem pareamento, sem conta e, depois da primeira visita, sem internet.
 
 ### ▶ [Abrir no navegador](https://tclaro.github.io/datacorder/)
 
@@ -26,7 +26,7 @@ O receptor reconhece o modo sozinho e limpa a tela a cada nova transmissão.
 | Modo | Velocidade | Quando usar |
 |---|---|---|
 | Audível rápido | ~15 bytes/s | No dia a dia |
-| Audível robusto | ~10 bytes/s | Sala cheia ou barulhenta |
+| Audível robusto | ~10 bytes/s | Ambiente cheio ou barulhento |
 | Ultrassom | ~15 bytes/s | Quase inaudível; depende do alto-falante |
 | **Ultra-lento** | **1 byte/s** | **Para ver a modulação acontecendo** |
 
@@ -41,9 +41,9 @@ Vai um bit de cada vez, em dois tons:
 
 São as mesmas frequências do padrão Kansas City e das fitas do MSX. A diferença é a pressa: aqui cada bit dura 1/8 de segundo, para dar tempo de ver e ouvir.
 
-Na tela do aluno aparecem a onda, o sinal convertido em zeros e uns, cada byte se completando e, por fim, a letra.
+Na tela de quem recebe aparecem a onda, o sinal convertido em zeros e uns, cada byte se completando e, por fim, a letra.
 
-**Experimente em aula:** transmita `pao` e depois `pão`. A segunda leva um segundo a mais, porque em UTF-8 o `ã` ocupa 2 bytes.
+**Experimente:** transmita `pao` e depois `pão`. A segunda leva um segundo a mais, porque em UTF-8 o `ã` ocupa 2 bytes.
 
 <br clear="right">
 
@@ -52,7 +52,7 @@ Na tela do aluno aparecem a onda, o sinal convertido em zeros e uns, cada byte s
 **Modos rápidos.** O texto é cortado em pacotes de até 100 bytes, e a [ggwave](https://github.com/ggerganov/ggwave) transforma cada um em seis tons simultâneos. Cada tom vale 4 bits, então os dados chegam de 3 em 3 bytes.
 
 ```
-TS|k3nc4n|1/2|Olá, turma!
+TS|k3nc4n|1/2|Olá, mundo!
    │      │   └ texto
    │      └ pacote 1 de 2
    └ código da transmissão (2) + resumo do texto (4)

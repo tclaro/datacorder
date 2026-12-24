@@ -1,5 +1,5 @@
 // Guarda a página para uso sem internet depois da primeira visita.
-// Rede primeiro (professor e alunos pegam sempre a versão publicada); cache se a rede falhar ou demorar.
+// Rede primeiro (todos pegam sempre a versão publicada); cache se a rede falhar ou demorar.
 "use strict";
 var PREFIX = "texto-por-som-"; // o domínio github.io é dividido com outros projetos: só mexer nos nossos caches
 var CACHE = PREFIX + "v4";

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Texto por Som — transmissão acústica em sala</title>
+<title>Texto por Som — demonstração de envio de dados por áudio</title>
 <style>
   :root{
     --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2b313d;
@@ -82,6 +82,15 @@
   details{margin-top:10px}
   summary{cursor:pointer;color:var(--dim);font-size:13px}
   details p{font-size:13px;color:var(--dim)}
+  .term{padding:0;border:none;background:none;font:inherit;color:var(--accent2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+  .nb{white-space:nowrap}
+  dialog{
+    width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;
+    padding:14px;background:var(--panel);color:var(--fg);border:1px solid #3c4556;border-radius:var(--radius);
+  }
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog h2{flex:1;font-size:16px;line-height:1.3;margin:0}
+  dialog p{font-size:14px;margin:10px 0 0}
   .sw{display:flex;align-items:center;gap:8px;margin:6px 0 8px;color:var(--fg);font-size:14px}
   .sw input{width:18px;height:18px;accent-color:var(--accent)}
   /* No celular, a tela de receber ocupa exatamente a altura visível: o texto e os bits dividem o que sobrar
@@ -111,7 +120,7 @@
 <section id="paneSend" class="hide">
   <div class="card">
     <label for="txt">Texto a transmitir</label>
-    <textarea id="txt" placeholder="Digite aqui o texto que a turma vai receber…"></textarea>
+    <textarea id="txt" placeholder="Digite aqui o texto a enviar por som…"></textarea>
     <div class="meta" id="sendInfo">—</div>
   </div>
 
@@ -120,7 +129,7 @@
       <div>
         <label for="proto">Modo</label>
         <select id="proto">
-          <option value="normal">Audível robusto (sala cheia)</option>
+          <option value="normal">Audível robusto (ambiente barulhento)</option>
           <option value="fast" selected>Audível rápido</option>
           <option value="ultra">Ultrassom (quase inaudível)</option>
           <option value="slow">Ultra-lento (1 byte/s, para ver a modulação)</option>
@@ -142,19 +151,19 @@
   </div>
 <details>
   <summary>Como funciona </summary>
-  <p>O texto é convertido em bytes UTF-8 e cortado em pacotes de até 100 bytes. Cada pacote vira
+  <p>O texto é convertido em bytes <button type="button" class="term" data-term="utf8">UTF-8</button> e cortado em <button type="button" class="term" data-term="pacote">pacotes</button> de até 100 bytes. Cada pacote vira
   um cabeçalho curto <span class="mono">TS|id|i/n|</span> mais o conteúdo (o <span class="mono">id</span> é sorteado a cada
-  transmissão, para o receptor limpar a tela sozinho, e traz um resumo do texto, para conferir a remontagem), e é modulado em tons de áudio
-  (FSK multitom) pela biblioteca <span class="mono">ggwave</span>, que já embute correção de erro
-  Reed–Solomon. Os pacotes tocam em sequência e recomeçam: quem perdeu o pacote 3 na primeira volta
-  pega na seguinte. O receptor só escuta — não existe canal de volta — então o carrossel substitui
-  o pedido de retransmissão. Os tons saem seis de cada vez, e cada um vale 4 bits: por isso os
-  zeros e uns chegam de 3 em 3 bytes. É o mesmo princípio do modem acústico e das rádios que transmitiam
-  software em fita nos anos 80.</p>
-  <p>No modo ultra-lento vai um bit de cada vez, em dois tons: <span class="mono">1200 Hz</span> vale 0 e
-  <span class="mono">2400 Hz</span> vale 1, como no padrão Kansas City das fitas cassete. Cada bit dura 1/8 de segundo,
+  transmissão, para o receptor limpar a tela sozinho, e traz um <button type="button" class="term" data-term="hash">resumo</button> do texto, para conferir a remontagem), e é modulado em tons de áudio
+  <span class="nb">(<button type="button" class="term" data-term="fsk">FSK multitom</button>)</span> pela biblioteca <button type="button" class="term" data-term="ggwave">ggwave</button>, que já embute correção de erro
+  <button type="button" class="term" data-term="rs">Reed–Solomon</button>. Os pacotes tocam em sequência e recomeçam: quem perdeu o pacote 3 na primeira volta
+  pega na seguinte. O receptor só escuta — não existe canal de volta — então o <button type="button" class="term" data-term="carrossel">carrossel</button> substitui
+  o pedido de retransmissão. Os tons saem seis de cada vez, e cada um vale 4 <button type="button" class="term" data-term="bit">bits</button>: por isso os
+  zeros e uns chegam de 3 em 3 bytes. É o mesmo princípio do <button type="button" class="term" data-term="modem">modem acústico</button> e das <button type="button" class="term" data-term="radio">rádios que transmitiam
+  software</button> nos anos 80.</p>
+  <p>No modo ultra-lento vai um bit de cada vez, em dois tons: 1200 <button type="button" class="term" data-term="hz">Hz</button> vale 0 e
+  2400 Hz vale 1, como no padrão <button type="button" class="term" data-term="kcs">Kansas City</button> das fitas cassete. Cada bit dura 1/8 de segundo,
   então a onda se aperta no 1 e se alarga no 0. A mensagem leva um sinal de início, o tamanho, o texto e um byte de
-  conferência (CRC-8), que percebe erros mas não os corrige.</p>
+  conferência <span class="nb">(<button type="button" class="term" data-term="crc">CRC-8</button>)</span>, que percebe erros mas não os corrige.</p>
 </details>
 </section>
 
@@ -185,6 +194,66 @@
     <div class="legend"><span class="head">■ tamanho e cabeçalho</span><span class="text">■ texto</span><span class="ecc">■ correção de erro</span></div>
   </div>
 </section>
+
+<!-- GLOSSÁRIO: cada .term do "Como funciona" abre o card com o mesmo data-term -->
+<dialog id="termBox" aria-labelledby="termTitle">
+  <div class="bar"><h2 id="termTitle"></h2><button type="button" class="btn sec mini" id="termClose">Fechar</button></div>
+  <div id="termBody"></div>
+</dialog>
+<template data-term="utf8" data-title="UTF-8: letras viram bytes">
+  <p>Computador só guarda números. O UTF-8 é a tabela que diz quais bytes representam cada caractere, e é a mais usada na web.</p>
+  <p>O tamanho varia: <span class="mono">a</span> ocupa 1 byte, <span class="mono">ã</span> ocupa 2, <span class="mono">€</span> ocupa 3 e <span class="mono">😀</span> ocupa 4. Por isso “pão” demora um pouco mais para transmitir do que “pao”.</p>
+</template>
+<template data-term="pacote" data-title="Pacote">
+  <p>Um pedaço da mensagem com uma etiqueta que diz a qual mensagem ele pertence e qual é a sua posição.</p>
+  <p>Dividir vale a pena porque um ruído estraga só um pedaço, e não a mensagem inteira. A internet faz o mesmo: textos, fotos e vídeos viajam em pacotes e são remontados no destino.</p>
+</template>
+<template data-term="hash" data-title="Resumo (hash)">
+  <p>Uma conta que transforma um texto de qualquer tamanho em um código curto. Se uma letra muda, o código quase sempre muda também.</p>
+  <p>O receptor refaz a conta com o texto remontado e compara. Aqui a conta é a FNV-1a, reduzida a 4 caracteres: cerca de 1,7 milhão de códigos possíveis. Serve para achar erro acidental, não para proteger contra fraude.</p>
+</template>
+<template data-term="fsk" data-title="FSK: dados na frequência">
+  <p>Sigla em inglês para modulação por chaveamento de frequência: o valor do dado escolhe qual tom vai tocar. Com dois tons, um vale 0 e o outro vale 1.</p>
+  <p>Na versão multitom, usada nos modos rápidos, há 96 tons divididos em 6 grupos de 16. Toca um tom de cada grupo ao mesmo tempo, e cada um vale 4 bits: 3 bytes de uma vez.</p>
+  <p>Também dá para levar dados na amplitude (volume) ou na fase da onda. No ar, a frequência resiste melhor ao eco e à distância.</p>
+</template>
+<template data-term="ggwave" data-title="ggwave">
+  <p>Biblioteca de código aberto que transmite pequenas quantidades de dados por som. Foi criada por Georgi Gerganov, também autor do whisper.cpp e do llama.cpp.</p>
+  <p>Ela gera e reconhece os tons nos modos rápido, robusto e ultrassom. O modo ultra-lento não a utiliza: foi feito à parte, para dar para ver cada bit.</p>
+</template>
+<template data-term="rs" data-title="Reed–Solomon: corrige erros">
+  <p>Junto com os dados vão bytes extras, calculados a partir deles. Se alguns chegarem errados, o receptor usa os extras para descobrir quais são e recuperar os valores certos, sem pedir de novo.</p>
+  <p>A cada 2 bytes extras, dá para consertar 1 byte errado em qualquer posição. Criado por Irving Reed e Gustave Solomon em 1960, está nos CDs e nos QR Codes, que por isso funcionam mesmo riscados.</p>
+</template>
+<template data-term="carrossel" data-title="Carrossel">
+  <p>A mensagem é repetida em círculo. Quem perdeu um pedaço, ou chegou no meio, espera a próxima volta e completa o que falta.</p>
+  <p>É útil quando um transmite para muitos e ninguém pode responder “não entendi”. O teletexto das TVs funcionava assim: as páginas passavam em sequência e o aparelho esperava a que foi pedida.</p>
+</template>
+<template data-term="bit" data-title="Bit e byte">
+  <p>Bit é a menor informação possível: 0 ou 1. Um byte são 8 bits, o que dá 256 combinações.</p>
+  <p>Com 4 bits há 16 combinações. Por isso cada grupo tem 16 tons: escolher um deles já informa 4 bits. A letra <span class="mono">A</span>, por exemplo, é o byte <span class="mono">01000001</span>.</p>
+</template>
+<template data-term="modem" data-title="Modem acústico">
+  <p>Aparelho que ligava o computador à linha telefônica por som. O fone era encaixado em duas ventosas de borracha: uma tocava os tons, a outra escutava.</p>
+  <p>Modem vem de modulador e demodulador. Os primeiros modelos populares usavam FSK a cerca de 300 bits por segundo, uns 30 caracteres por segundo.</p>
+</template>
+<template data-term="radio" data-title="Programas pelo rádio">
+  <p>Nos anos 80, muitos computadores domésticos guardavam programas em fita cassete, como som. Então dava para transmitir um programa pelo rádio: o ouvinte gravava o chiado e carregava a fita no computador.</p>
+  <p>Um caso conhecido é o Hobbyscoop, da rádio holandesa NOS, que usava o formato BASICODE para o mesmo programa rodar em máquinas de marcas diferentes.</p>
+</template>
+<template data-term="hz" data-title="Hertz (Hz)">
+  <p>Quantas vezes por segundo a onda se repete. Mais hertz, som mais agudo: 1200 Hz são 1200 vibrações por segundo.</p>
+  <p>Quem é jovem ouve, em média, de 20 a 20.000 Hz, e o limite dos agudos cai com a idade. O modo ultrassom daqui vai de 15.000 a cerca de 19.450 Hz, então muita gente ainda o escuta.</p>
+</template>
+<template data-term="kcs" data-title="Padrão Kansas City">
+  <p>Forma de gravar dados em fita cassete comum, definida após um encontro promovido pela revista Byte em Kansas City, nos Estados Unidos, em 1975.</p>
+  <p>O 0 era gravado em 1200 Hz e o 1 em 2400 Hz, a 300 bits por segundo. O MSX usava os mesmos tons, mais depressa. Aqui são 8 bits por segundo, para dar tempo de ver.</p>
+</template>
+<template data-term="crc" data-title="CRC-8: percebe erros">
+  <p>Sigla em inglês para verificação de redundância cíclica. Quem envia trata a mensagem como um número enorme, faz uma divisão especial e manda o resto junto, em 1 byte.</p>
+  <p>Quem recebe repete a conta. Se o resto não bate, algo chegou errado. Ele avisa que há erro, mas não diz onde, então não conserta.</p>
+  <p>Com 8 bits, cerca de 1 em cada 256 mensagens embaralhadas ao acaso passaria despercebida. Redes Ethernet e arquivos ZIP usam o CRC-32, bem mais rigoroso.</p>
+</template>
 
 <script src="vendor/ggwave.js"></script>
 <script src="live-decoder.js"></script>
@@ -298,7 +367,7 @@
   vol.oninput=function(){ $("volVal").textContent=vol.value; };
   txt.oninput=updateSendInfo;
   proto.onchange=function(){
-    // no ultra-lento cada volta apagaria o texto que o aluno acabou de ver chegar
+    // no ultra-lento cada volta apagaria o texto que acabou de chegar no receptor
     loopCb.disabled = isSlow();
     updateSendInfo();
   };
@@ -728,6 +797,24 @@
   $("clear").onclick=function(){
     clearTimeout(liveTimer); msg=null; live=null; traceEl.classList.add("hide"); bitsEl.textContent=""; render();
     recvInfo.textContent="Limpo.";
+  };
+
+  /* ---------- glossário ---------- */
+  var termBox = $("termBox");
+  document.querySelectorAll("button.term").forEach(function(b){
+    b.onclick = function(){
+      var t = document.querySelector('template[data-term="'+b.dataset.term+'"]');
+      $("termTitle").textContent = t.dataset.title;
+      $("termBody").replaceChildren(t.content.cloneNode(true));
+      termBox.showModal();
+      termBox.scrollTop = 0;
+    };
+  });
+  $("termClose").onclick = function(){ termBox.close(); };
+  // toque no fundo escuro: o alvo é o próprio dialog, mas fora do retângulo dele
+  termBox.onclick = function(e){
+    var r = termBox.getBoundingClientRect();
+    if(e.target === termBox && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) termBox.close();
   };
 
   if("serviceWorker" in navigator && window.isSecureContext && /^http/.test(location.protocol)){
